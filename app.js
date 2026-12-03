@@ -139,7 +139,7 @@ const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().rep
 const sinAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // ---------- Los dos cancioneros ----------
-// Folklore viene de canciones.js. Rock se carga desde archivos .txt y queda guardado en este dispositivo.
+// Folklore y Rock vienen incorporados en canciones.js como colecciones independientes.
 const RITMOS_ROCK = ["Rock en castellano", "Rock en inglés"];
 function preparar(lista, modo) {
   return lista
@@ -149,7 +149,15 @@ function preparar(lista, modo) {
 }
 const sinSignos = (t) => t.replace(/^[¿¡"'(]+/, "");   // "¿Para quién…" se ordena en la P
 const folklore = preparar(CANCIONES, "folklore");
-let rock = preparar(leer("rock", []), "rock");
+
+// Recupera los tonos personales guardados anteriormente en este teléfono,
+// pero siempre toma títulos, letras, acordes y tonos base de la colección incorporada.
+const rockGuardado = new Map(leer("rock", []).map((c) => [slug(c.titulo), c]));
+const rockInicial = ROCK_CANCIONES.map((c) => {
+  const guardada = rockGuardado.get(slug(c.titulo));
+  return { ...c, miTono: guardada?.miTono || c.miTono || c.tono };
+});
+let rock = preparar(rockInicial, "rock");
 let modo = "folklore";            // siempre abre en folklore (un link a una canción de rock abre rock)
 let canciones = modo === "rock" ? rock : folklore;
 document.documentElement.dataset.modo = modo;
@@ -223,9 +231,6 @@ function dibujarTodo() {
   dibujarRitmos();
   dibujarLista();
   $("lista").hidden = canciones.length === 0;
-  $("cargar").hidden = modo !== "rock";
-  $("cargar-vacio").hidden = canciones.length > 0;
-  $("btn-copia").hidden = rock.length === 0;
 }
 
 // ---------- Selector Folklore / Rock ----------
@@ -244,134 +249,17 @@ document.querySelector(".modos").onclick = (e) => {
   if (b && b.dataset.modo !== modo) { $("buscar").value = ""; aplicarModo(b.dataset.modo); }
 };
 
-// ---------- Cargar canciones de rock desde .txt ----------
-// Formato: acordes encima de la letra (como en los .txt de siempre). Si el primer renglón es
-// "Artista - Canción" se usa como subtítulo. El tono sale del primer acorde y el idioma de la letra.
-async function leerTexto(archivo) {
-  const buf = await archivo.arrayBuffer();
-  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
-  catch (e) { return new TextDecoder("windows-1252").decode(buf); }   // los .txt viejos de Windows
-}
-function sinTabs(l) {
-  let out = "";
-  for (const ch of l) out += ch === "\t" ? " ".repeat(8 - (out.length % 8)) : ch;
-  return out;
-}
-// Nombres bien escritos para los .txt de la carpeta CANCIONERO (clave = nombre del archivo, sin acentos)
-const TITULOS_ROCK = {
-  "alixia": "Canción de Alicia",
-  "all-my-loving": "All My Loving",
-  "ana-no-duerme": "Ana no duerme",
-  "can-t-buy-me-love": "Can't Buy Me Love",
-  "eiti-leda": "Eiti Leda",
-  "esoy-parado-en-el-medio-de-la-vida": "Estoy parado en el medio de la vida",
-  "fade-awey": "Fade Away",
-  "half-the-world-away": "Half the World Away",
-  "i-gotta-blues": "I Gotta Blues",
-  "i-m-so-tired": "I'm So Tired",
-  "la-coluina": "La colina de la vida",
-  "la-colina": "La colina de la vida",
-  "para-quie-n-canto-yo-entonces": "¿Para quién canto yo entonces?",
-  "por-propvar-el-vio-i-el-agua-salada": "Por probar el vino y el agua salada",
-  "promesas-sobre-el-videth": "Promesas sobre el bidet",
-  "quizas-porque": "Quizás porque",
-  "savoy-truffle": "Savoy Truffle",
-  "shine-a-light": "Shine a Light",
-  "todos-los-dias-un-poco": "Todos los días un poco",
-  "us-and-them": "Us and Them",
-  "no-te-animas-a-despegar": "No te animás a despegar",
-  "como-mata-ek-viento-norte": "Como mata el viento norte",
-  "para-quien-canto-yo-entonces": "¿Para quién canto yo entonces?",
-};
-const corregirTitulo = (t) => TITULOS_ROCK[slug(t)] || t;
-
-const PAL_ES =/\b(que|de|el|la|los|las|y|un|una|se|por|con|mi|tu|es|del|para|como|pero|yo|nos)\b/g;
-const PAL_EN = /\b(the|you|and|my|your|to|is|it|of|be|on|for|that|all|what|love|she|he|don't|can't|i'm)\b/g;
-
-function armarCancion(nombreArchivo, texto) {
-  let lineas = texto.replace(/\r\n?/g, "\n").split("\n").map((l) => sinTabs(l).replace(/\s+$/, ""));
-  const i0 = lineas.findIndex((l) => l.trim());
-  if (i0 < 0) return null;
-  let sub = "";
-  if (/\s[-–]\s/.test(lineas[i0]) && !esLineaAcordes(lineas[i0]) && !etiquetaConAcordes(lineas[i0])) {
-    sub = lineas[i0].trim();
-    lineas = lineas.slice(i0 + 1);
-  }
-  let tono = "C";
-  for (const l of lineas) {
-    const e = etiquetaConAcordes(l);
-    const t = e ? e.acordes : esLineaAcordes(l) ? l : null;
-    if (!t) continue;
-    const m = RE_ACORDE.exec(t.trim().split(/\s+/).find(esAcorde));
-    tono = m[1] + (/^m(?!aj)/.test(m[2]) ? "m" : "");
-    break;
-  }
-  const soloLetra = lineas.filter((l) => l.trim() && !esLineaAcordes(l) && !etiquetaConAcordes(l)).join(" ").toLowerCase();
-  const es = (soloLetra.match(PAL_ES) || []).length, en = (soloLetra.match(PAL_EN) || []).length;
-  const nombre = nombreArchivo.replace(/\.(txt|docx?)$/i, "").trim();
-  return {
-    titulo: corregirTitulo(nombre.charAt(0).toUpperCase() + nombre.slice(1)),
-    sub,
-    ritmo: en > es ? "Rock en inglés" : "Rock en castellano",
-    tono, miTono: tono,
-    letra: lineas.join("\n").replace(/^\n+|\s+$/g, ""),
-  };
-}
-
-function guardarRock(crudo) {
+// Guarda únicamente las preferencias personales del rock (por ahora, el tono elegido).
+// Las letras, acordes y tonos originales siempre vienen de ROCK_CANCIONES.
+function cambiarRock(id, cambio) {
+  const crudo = rock.map((c) => ({
+    titulo: c.titulo, sub: c.sub, ritmo: c.ritmo, tono: c.tono,
+    miTono: c.id === id ? (cambio.miTono || c.miTono) : c.miTono,
+    letra: c.letra,
+  }));
   guardar("rock", crudo);
   rock = preparar(crudo, "rock");
   if (modo === "rock") canciones = rock;
-  dibujarTodo();
-}
-$("archivos").onchange = async (e) => {
-  const archivos = [...e.target.files];
-  e.target.value = "";
-  const porId = new Map(leer("rock", []).map((c) => [slug(c.titulo), c]));
-  let cargadas = 0;
-  const salteados = [];
-  for (const f of archivos) {
-    let ext = (/\.(txt|docx?|json)$/i.exec(f.name) || [, ""])[1].toLowerCase();
-    if (ext === "txt" && /^\s*\{\s*"cancioneroRock"/.test(await leerTexto(f))) ext = "json";   // por si se guardó como .txt
-    if (ext === "json") {                     // copia de todo el rock hecha con "Guardar copia"
-      try {
-        const copia = JSON.parse(await leerTexto(f));
-        if (!Array.isArray(copia.canciones)) throw new Error();
-        for (const c of copia.canciones) { porId.set(slug(c.titulo), c); cargadas++; }
-      } catch (err) { salteados.push(f.name); }
-      continue;
-    }
-    let c = null;
-    try {
-      const texto = ext === "txt" ? await leerTexto(f)
-        : ext === "docx" ? await textoDocx(await f.arrayBuffer())
-        : ext === "doc" ? textoDoc(await f.arrayBuffer()) : null;
-      if (texto !== null) c = armarCancion(f.name, texto);
-    } catch (err) {}
-    if (!c) { salteados.push(f.name); continue; }
-    porId.set(slug(c.titulo), c);
-    cargadas++;
-  }
-  guardarRock([...porId.values()]);
-  $("cargar-msj").hidden = false;
-  $("cargar-msj").textContent = `Cargué ${cargadas} ${cargadas === 1 ? "canción" : "canciones"}.` +
-    (salteados.length ? ` No pude leer: ${salteados.join(", ")} (van archivos .txt, .doc, .docx o la copia .json).` : "");
-};
-
-// Un solo archivo con todo el rock (con los cambios), para pasarlo a otro dispositivo
-$("btn-copia").onclick = () => {
-  const copia = { cancioneroRock: 1, fecha: new Date().toISOString().slice(0, 10), canciones: leer("rock", []) };
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 1)], { type: "application/json" }));
-  a.download = `cancionero-rock-${copia.fecha}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
-
-// Cambios a una canción de rock guardada (por ahora, el tono)
-function cambiarRock(id, cambio) {
-  const crudo = leer("rock", []);
-  guardarRock(crudo.map((c) => ("rock/" + slug(c.titulo) === id ? { ...c, ...cambio } : c)));
 }
 
 // Buscador dentro de una canción: para saltar a otra sin volver a la lista
@@ -519,12 +407,6 @@ let vinoDeLista = false;   // si entraste desde la lista, "volver" es como el bo
 $("btn-volver").onclick = () => (vinoDeLista ? history.back() : (location.hash = ""));
 window.addEventListener("hashchange", () => { vinoDeLista = !actual; ruta(); });
 
-// las que ya estaban cargadas con el nombre del archivo también se corrigen
-{
-  const crudo = leer("rock", []);
-  if (crudo.some((c) => corregirTitulo(c.titulo) !== c.titulo))
-    guardarRock(crudo.map((c) => ({ ...c, titulo: corregirTitulo(c.titulo) })));
-}
 aplicarModo(modo);
 ruta();
 
