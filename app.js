@@ -28,22 +28,36 @@ function distancia(desde, hasta) {
   return d > 6 ? d - 12 : d;          // el camino más corto: entre -5 y +6
 }
 
-const RE_ACORDE = /^([A-G][#b]?)((?:[Mm]aj7|[Mm]aj9|[Mm]aj|M|min|m|dim|aug|sus2|sus4|sus|°|\+)?(?:\d{1,2}\+?)?(?:sus[24]|add\d{1,2}|[b#]\d{1,2})*(?:\((?:maj|add|sus|[b#])?\d{1,2}\))?)(?:\/([A-G][#b]?))?$/;
+const RE_ACORDE = /^([A-G][#b]?)((?:[Mm]aj7|[Mm]aj9|[Mm]aj|M|min|m|dim|aug|sus2|sus4|sus|°|ø|\+)?(?:\d{1,2}\+?)?(?:sus[24]|add\d{1,2}|[b#]\d{1,2})*(?:\((?:maj|add|sus|[b#])?\d{1,2}\))?)(?:\/([A-G][#b]?|\d{1,2}))?$/;
 const RE_EXTRA  = /^(\(?[xX]\d+\)?|[-–·|/]|\.{3}|\(bis\))$/;
 
 function transportarNota(n, semis, bemol) {
   const i = indiceNota(n);
   return (bemol ? BEMOLES : SOSTENIDOS)[((i + semis) % 12 + 12) % 12];
 }
-function transportarAcorde(tok, semis, bemol) {
+function transportarSimple(tok, semis, bemol) {
   const m = RE_ACORDE.exec(tok);
   if (!m || semis % 12 === 0) return tok;   // en el tono escrito, el acorde va tal cual
   let s = transportarNota(m[1], semis, bemol) + m[2];
-  if (m[3]) s += "/" + transportarNota(m[3], semis, bemol);
+  if (m[3]) s += "/" + (/\d/.test(m[3]) ? m[3] : transportarNota(m[3], semis, bemol));   // C7/9: el 9 no se transporta
   return s;
 }
-
-const esAcorde = (t) => RE_ACORDE.test(t);
+// Un "acorde" escrito puede venir entre corchetes o paréntesis ([G  Em] (Am)) o pegado con guiones (C11-Gm7-C11)
+function envoltura(t) {
+  let a = "", c = t, z = "";
+  if (/^[\[(]/.test(c)) { a = c[0]; c = c.slice(1); }
+  if (/[\])]$/.test(c) && !(c.endsWith(")") && c.includes("("))) { z = c.slice(-1); c = c.slice(0, -1); }  // Dm(maj7) queda entero
+  return [a, c, z];
+}
+function transportarAcorde(tok, semis, bemol) {
+  const [a, c, z] = envoltura(tok);
+  return a + c.split("-").map((p) => transportarSimple(p, semis, bemol)).join("-") + z;
+}
+const esAcorde = (t) => {
+  const c = envoltura(t)[1];
+  return c.length > 0 && c.split("-").every((p) => RE_ACORDE.test(p));
+};
+const acordeBase = (t) => RE_ACORDE.exec(envoltura(t)[1].split("-")[0]);   // el primero, para sacar el tono
 function esLineaAcordes(linea) {
   const toks = linea.trim().split(/\s+/).filter(Boolean);
   return toks.length > 0 && toks.some(esAcorde) && toks.every((t) => esAcorde(t) || RE_EXTRA.test(t));
@@ -52,7 +66,9 @@ const RE_NOMBRE_SECCION = /^(intro|verse|verso|estrofa|chorus|estribillo|coro|br
 function esSeccion(linea) {
   const t = linea.trim();
   if (RE_NOMBRE_SECCION.test(t)) return true;
-  return /[A-ZÁÉÍÓÚÑ]{3}/.test(t) && !/[a-záéíóúñ]/.test(t) && !esLineaAcordes(t);
+  // en mayúsculas = título de sección, salvo que termine en coma o punto (estribillos escritos en mayúsculas)
+  return /[A-ZÁÉÍÓÚÑ]{3}/.test(t) && !/[a-záéíóúñ]/.test(t) && !/[,.;!?]$/.test(t) &&
+    t.split(/\s+/).length <= 5 && !esLineaAcordes(t);
 }
 function etiquetaConAcordes(linea) {
   const m = /^([^:]{2,45}):\s*(.+)$/.exec(linea.trim());
@@ -139,7 +155,8 @@ const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().rep
 const sinAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // ---------- Los dos cancioneros ----------
-// Folklore y Rock vienen incorporados en canciones.js como colecciones independientes.
+// Folklore y Rock vienen incorporados en sus propios archivos JavaScript.
+// Los tonos personales de Rock se guardan aparte en este dispositivo.
 const RITMOS_ROCK = ["Rock en castellano", "Rock en inglés"];
 function preparar(lista, modo) {
   return lista
@@ -148,16 +165,21 @@ function preparar(lista, modo) {
     .map((c, i) => ({ ...c, num: String(i + 1).padStart(2, "0") }));
 }
 const sinSignos = (t) => t.replace(/^[¿¡"'(]+/, "");   // "¿Para quién…" se ordena en la P
-const folklore = preparar(CANCIONES, "folklore");
 
-// Recupera los tonos personales guardados anteriormente en este teléfono,
-// pero siempre toma títulos, letras, acordes y tonos base de la colección incorporada.
-const rockGuardado = new Map(leer("rock", []).map((c) => [slug(c.titulo), c]));
-const rockInicial = ROCK_CANCIONES.map((c) => {
-  const guardada = rockGuardado.get(slug(c.titulo));
-  return { ...c, miTono: guardada?.miTono || c.miTono || c.tono };
-});
-let rock = preparar(rockInicial, "rock");
+// Migración: recupera los tonos personales que la versión anterior guardaba junto con las canciones.
+const preferenciasRock = leer("rockTonos", {});
+for (const c of leer("rock", [])) {
+  const clave = c?.titulo ? slug(c.titulo) : "";
+  if (clave && c.miTono && preferenciasRock[clave] === undefined) preferenciasRock[clave] = c.miTono;
+}
+if (Object.keys(preferenciasRock).length) guardar("rockTonos", preferenciasRock);
+
+const folklore = preparar(CANCIONES, "folklore");
+const datosRock = ROCK_CANCIONES.map((c) => ({
+  ...c,
+  miTono: preferenciasRock[slug(c.titulo)] || c.miTono,
+}));
+let rock = preparar(datosRock, "rock");
 let modo = "folklore";            // siempre abre en folklore (un link a una canción de rock abre rock)
 let canciones = modo === "rock" ? rock : folklore;
 document.documentElement.dataset.modo = modo;
@@ -249,19 +271,6 @@ document.querySelector(".modos").onclick = (e) => {
   if (b && b.dataset.modo !== modo) { $("buscar").value = ""; aplicarModo(b.dataset.modo); }
 };
 
-// Guarda únicamente las preferencias personales del rock (por ahora, el tono elegido).
-// Las letras, acordes y tonos originales siempre vienen de ROCK_CANCIONES.
-function cambiarRock(id, cambio) {
-  const crudo = rock.map((c) => ({
-    titulo: c.titulo, sub: c.sub, ritmo: c.ritmo, tono: c.tono,
-    miTono: c.id === id ? (cambio.miTono || c.miTono) : c.miTono,
-    letra: c.letra,
-  }));
-  guardar("rock", crudo);
-  rock = preparar(crudo, "rock");
-  if (modo === "rock") canciones = rock;
-}
-
 // Buscador dentro de una canción: para saltar a otra sin volver a la lista
 function abrirBuscador(abrir) {
   $("panel-buscar").hidden = !abrir;
@@ -298,9 +307,24 @@ function pintarCabecera(c) {
   $("c-ritmo").textContent = `${c.ritmo} — mi tono ${c.miTono}`;
 }
 
+// En rock se puede guardar el tono que elegiste sin modificar las canciones originales.
+function cambiarRock(id, cambio) {
+  const cancion = rock.find((x) => x.id === id);
+  if (!cancion || !cambio.miTono) return;
+  const preferencias = leer("rockTonos", {});
+  preferencias[slug(cancion.titulo)] = cambio.miTono;
+  guardar("rockTonos", preferencias);
+  rock = preparar(ROCK_CANCIONES.map((c) => ({
+    ...c,
+    miTono: preferencias[slug(c.titulo)] || c.miTono,
+  })), "rock");
+  if (modo === "rock") canciones = rock;
+}
+
 // En rock se puede guardar el tono que elegiste (las de folklore se editan en canciones.js)
 function refrescarActual() {
   actual = rock.find((x) => x.id === actual.id);
+  semis = actual.base;
   pintarCabecera(actual);
   dibujarCancion();
 }

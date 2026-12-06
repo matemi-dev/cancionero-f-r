@@ -16,12 +16,13 @@ Lista estilo tracklist (`01 Título ··· tono`) con filetes finos; pie con lí
 Las fuentes vienen de Google Fonts y el service worker las guarda para usar sin señal.
 
 ## Archivos
-- `canciones.js` — las canciones. Cada una: `titulo`, `ritmo`, `tono` (en el que está escrita la letra),
+- `canciones.js` — las canciones de folklore.
+- `rock.js` — las 40 canciones de rock incorporadas en el código. Cada una: `titulo`, `ritmo`, `tono` (en el que está escrita la letra),
   `miTono` (en el que la canta Mateo; la app abre ahí). Letra con acordes ENCIMA de la letra;
   `Etiqueta: acordes` = acordes sueltos; línea TODA EN MAYÚSCULAS = sección; `(bis)` = nota.
 - `app.js` — lista, búsqueda, filtros por ritmo, transporte, tamaño de letra, autoscroll, wake lock.
   Los acordes se pegan al inicio de la palabra de abajo (no se cortan palabras al saltar de renglón).
-- `word.js` — saca el texto de .doc (Word 97–2003) y .docx para la carga de rock.
+- `word.js` — lector de archivos Word de la versión anterior; ya no se usa para cargar rock.
 - `sw.js` — offline (red primero, copia guardada si no hay señal o tarda >3 s). Si se agrega un archivo, sumarlo a `ARCHIVOS`.
 - `.claude/servidor.ps1` + `.claude/launch.json` — vista previa local en http://localhost:8765.
 
@@ -45,13 +46,13 @@ Las fuentes vienen de Google Fonts y el service worker las guarda para usar sin 
   "y de mi amor verdadero" terminaba en G en el PDF; se puso Bm.
 - La ubicación de acordes se sacó del PDF; puede haber alguno corrido.
 
-## Modo Rock (prototipo, 23/11/2026, sin publicar)
+## Modo Rock (integrado en código, 06/12/2026)
 - Selector FOLKLORE / ROCK arriba (la app siempre abre en folklore; rock abre en "Rock en castellano"); rock usa la misma tipografía con paleta gris verdosa y acento azul petróleo
   (`:root[data-modo="rock"]` en `estilos.css`). Etiquetas fijas: "Rock en castellano" y "Rock en inglés".
-- Las canciones de rock NO van en el código (son temas de otros autores y el repo es público): se cargan con
-  "Cargar canciones (.txt)" desde `D:\Documentos de Mateo\HISTÓRICOS\MI MUSICA\CANCIONERO` y quedan en
-  localStorage (`cancionero.rock`) de cada dispositivo. Tono = primer acorde; idioma detectado por palabras;
-  se puede guardar el tono desde la canción. "Guardar copia de todo el rock" baja un .json que se vuelve a cargar con el mismo botón (para pasar todo a otro dispositivo). También lee .doc y .docx (`word.js`).
+- Las 40 canciones de rock están incorporadas en `rock.js`, separadas de las canciones de folklore de `canciones.js`.
+  La app mantiene las pestañas Folklore / Rock y los filtros "Rock en castellano" / "Rock en inglés".
+  Los tonos personales de rock se guardan por separado en localStorage (`cancionero.rockTonos`).
+  Al iniciar, migra automáticamente los tonos guardados por la versión anterior (`cancionero.rock`).
 
 ## Publicación
 - Repo público `matemi-dev/cancionero` (rama `main`), publicado con GitHub Pages en
@@ -63,3 +64,11 @@ Las fuentes vienen de Google Fonts y el service worker las guarda para usar sin 
 ## Pendiente
 - Tonos de las demás canciones y canciones nuevas para agregar.
 - Más adelante: versión imprimible (A4 o librito A5) desde los mismos datos.
+
+
+## Integración permanente de Rock (06/12/2026)
+- `rock.js` contiene las 40 canciones de rock; no hace falta importarlas desde el teléfono.
+- `app.js` usa `ROCK_CANCIONES` y conserva las dos secciones separadas.
+- Los tonos personales se guardan en `cancionero.rockTonos`; se migran desde la antigua lista `cancionero.rock`.
+- `index.html` ya no muestra la interfaz de carga manual.
+- `sw.js` usa caché `cancionero-v4` e incluye `rock.js`.
