@@ -166,20 +166,8 @@ function preparar(lista, modo) {
 }
 const sinSignos = (t) => t.replace(/^[¿¡"'(]+/, "");   // "¿Para quién…" se ordena en la P
 
-// Migración: recupera los tonos personales que la versión anterior guardaba junto con las canciones.
-const preferenciasRock = leer("rockTonos", {});
-for (const c of leer("rock", [])) {
-  const clave = c?.titulo ? slug(c.titulo) : "";
-  if (clave && c.miTono && preferenciasRock[clave] === undefined) preferenciasRock[clave] = c.miTono;
-}
-if (Object.keys(preferenciasRock).length) guardar("rockTonos", preferenciasRock);
-
 const folklore = preparar(CANCIONES, "folklore");
-const datosRock = ROCK_CANCIONES.map((c) => ({
-  ...c,
-  miTono: preferenciasRock[slug(c.titulo)] || c.miTono,
-}));
-let rock = preparar(datosRock, "rock");
+let rock = preparar(ROCK_CANCIONES, "rock");
 let modo = "folklore";            // siempre abre en folklore (un link a una canción de rock abre rock)
 let canciones = modo === "rock" ? rock : folklore;
 document.documentElement.dataset.modo = modo;
@@ -296,7 +284,6 @@ function dibujarCancion() {
   const tono = transportarTono(actual.tono, semis);
   $("tono-actual").textContent = tono;
   $("tono-reset").hidden = semis === actual.base;
-  $("tono-guardar").hidden = actual.modo !== "rock" || semis === actual.base;
   $("c-letra").innerHTML = htmlCancion(actual, semis);
 }
 function pintarCabecera(c) {
@@ -307,31 +294,6 @@ function pintarCabecera(c) {
   $("c-ritmo").textContent = `${c.ritmo} — mi tono ${c.miTono}`;
 }
 
-// En rock se puede guardar el tono que elegiste sin modificar las canciones originales.
-function cambiarRock(id, cambio) {
-  const cancion = rock.find((x) => x.id === id);
-  if (!cancion || !cambio.miTono) return;
-  const preferencias = leer("rockTonos", {});
-  preferencias[slug(cancion.titulo)] = cambio.miTono;
-  guardar("rockTonos", preferencias);
-  rock = preparar(ROCK_CANCIONES.map((c) => ({
-    ...c,
-    miTono: preferencias[slug(c.titulo)] || c.miTono,
-  })), "rock");
-  if (modo === "rock") canciones = rock;
-}
-
-// En rock se puede guardar el tono que elegiste (las de folklore se editan en canciones.js)
-function refrescarActual() {
-  actual = rock.find((x) => x.id === actual.id);
-  semis = actual.base;
-  pintarCabecera(actual);
-  dibujarCancion();
-}
-$("tono-guardar").onclick = () => {
-  cambiarRock(actual.id, { miTono: transportarTono(actual.tono, semis) });
-  refrescarActual();
-};
 function cambiarTono(d) {
   semis += d;
   if (semis - actual.base > 11) semis -= 12;
