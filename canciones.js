@@ -644,71 +644,108 @@ baila cualquiera
 Intro: Am Dm E7 Am (x2)
 
 Am Dm E7                Am
-Soy el que quedó en medio e' los rancho
+De tu palo soy
 F           B7                      E7
-guacho de fia'o a mate y guiso inventado
+Hijo de tu cuero
 Dm  Am                  E7               Am
-hambre y rebelión fueron creciendo en mis manos
-
-Am Dm E7                Am
-de tu palo soy hijo de tu cuero
-F           B7                      E7
-soy el olvidao en la alcancía del tiempo
-Dm      Am              E7               Am
-el que se quedó de pie poniéndole el pecho
-
-Intro: Am Dm E7 Am (x2)
-
-Am Dm E7                Am
-No quiero de más quiero lo que es mío
-F           B7                      E7
-almas o trampiao voy a torcerle el destino
+Soy el olvida'o
 Dm  Am                  E7               Am
-levantate cagón que aquí canta un argentino
+En la alcancía del tiempo
+Dm  Am                  E7               Am
+El que se quedó
+Dm  Am                  E7               Am
+De pie, poniéndote el pecho
 
 Am Dm E7                Am
-flor obrera soy silvestre de espuma
+Flor obrera soy
 F           B7                      E7
-cuando el tren se va miro en las vías la luna
-Dm      Am              E7               Am
-pensando tal vez mi pago encuentre fortuna
+Silvestre de espumas
+Dm  Am                  E7               Am
+Cuando el tren se va
+Dm  Am                  E7               Am
+Miro, en las vías, la Luna
+Dm  Am                  E7               Am
+Pensando, tal vez
+Dm  Am                  E7               Am
+Mi pago encuentre fortuna
 
-Intro: Am Dm E7 Am (x2)
-
-ESTRIBILLO
 Am Dm E7                Am
-Soy el olvidao el mismo que un día
+Mi bofe se hinchó
+F           B7                      E7
+Cuando repartieron
+Dm  Am                  E7               Am
+De mí, no se acuerdan
+Dm  Am                  E7               Am
+Dicen que nunca me vieron
+Dm  Am                  E7               Am
+Que no soy de aquí
+Dm  Am                  E7               Am
+Que ya no tengo remedio
+
+Am Dm E7                Am
+Soy el olvida'o
 F                           G C
-se puso de pie tragando tierra y saliva
+El mismo que un día
 Dm      Am              E7               Am
-caminó hacia el sol para curar las heridas
-
-Am Dm E7                Am
-Mi bofe se hinchó cuando repartieron
-F                           B7               E7
-de mí no se acuerdan dicen que nunca me vieron
-Dm      Am              E7               Am
-que no soy de aquí que ya no tengo remedio
-
-ESTRIBILLO
-Am Dm E7                Am
-Soy el olvidao el mismo que un día
+Se puso de pie
 F                           G C
-se puso de pie tragando tierra y saliva
+Tragando tierra y saliva
 Dm      Am              E7               Am
-caminó hacia el sol para curar las heridas
-
-SEGUNDA
-Intro: Am Dm E7 Am (x2)
+Camino hacia el Sol
+Dm      Am              E7               Am
+Para curar las heridas
 
 Am Dm E7                Am
-Una herida soy buscando el salario
-F                           B7               E7
-maestro de pie cuidando pichones blancos
-Dm      Am              E7               Am
-que madurarán iluminando mi pago
+Una herida soy
+F           B7                      E7
+Buscando el salario
+Dm  Am                  E7               Am
+Maestro de pie
+Dm  Am                  E7               Am
+Cuidando pichones blancos
+Dm  Am                  E7               Am
+Que madurarán
+Dm  Am                  E7               Am
+Iluminando tu pago
 
-Intro: Am Dm E7 Am (x2)
+Am Dm E7                Am
+Soy el que quedó
+F           B7                      E7
+En medio los ranchos
+Dm  Am                  E7               Am
+Wacho del fia'o
+Dm  Am                  E7               Am
+A mate y guiso inventado
+Dm  Am                  E7               Am
+Hambre y rebelión
+Dm  Am                  E7               Am
+Fueron creciendo en mis manos
+
+Am Dm E7                Am
+No quiero de más
+F           B7                      E7
+Quiero lo que es mío
+Dm  Am                  E7               Am
+Al mazo trampia'o
+Dm  Am                  E7               Am
+Voy a torcerle el destino
+Dm  Am                  E7               Am
+Levántate, cagón
+Dm  Am                  E7               Am
+Que aquí canta un argentino
+
+Am Dm E7                Am
+Soy el olvida'o
+F                           G C
+El mismo que un día
+Dm      Am              E7               Am
+Se puso de pie
+F                           G C
+Tragando tierra y saliva
+Dm      Am              E7               Am
+Camino hacia el Sol
+Dm      Am              E7               Am
+Para curar las heridas
 `
 },
 
